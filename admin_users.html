@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Manage users{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <h1 class="page-title">Manage Users</h1>
+        <p class="page-sub">View every account and change roles (USER, STAFF, ADMIN).</p>
+    </div>
+    <a class="btn btn-outline-navy" href="{{ url_for('dashboard') }}"><i class="bi bi-arrow-left me-1"></i> Back to dashboard</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="kpi-card"><div class="kpi-icon navy"><i class="bi bi-person-fill"></i></div>
+            <div><div class="kpi-value">{{ totals.USER }}</div><div class="kpi-label">Users</div></div></div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="kpi-card"><div class="kpi-icon blue"><i class="bi bi-headset"></i></div>
+            <div><div class="kpi-value">{{ totals.STAFF }}</div><div class="kpi-label">Staff</div></div></div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="kpi-card"><div class="kpi-icon violet"><i class="bi bi-shield-lock-fill"></i></div>
+            <div><div class="kpi-value">{{ totals.ADMIN }}</div><div class="kpi-label">Admins</div></div></div>
+    </div>
+</div>
+
+<section class="panel mb-4">
+    <div class="panel-head"><h2><i class="bi bi-person-plus-fill me-2"></i>Add new user / staff</h2></div>
+    <div class="panel-body">
+        <form method="post" action="{{ url_for('admin_create_user') }}" class="row g-3" autocomplete="off">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-6 col-xl-3">
+                <label for="new_name" class="form-label">Full name</label>
+                <input type="text" class="form-control" id="new_name" name="full_name" maxlength="100" required>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <label for="new_email" class="form-label">Email</label>
+                <input type="email" class="form-control" id="new_email" name="email" maxlength="150" required>
+            </div>
+            <div class="col-md-6 col-xl-2">
+                <label for="new_password" class="form-label">Password (min 8)</label>
+                <input type="password" class="form-control" id="new_password" name="password" minlength="8" autocomplete="new-password" required>
+            </div>
+            <div class="col-md-6 col-xl-2">
+                <label for="new_role" class="form-label">Role</label>
+                <select class="form-select" id="new_role" name="user_role">
+                    {% for r in ROLES %}<option value="{{ r }}" {% if r == 'STAFF' %}selected{% endif %}>{{ r|label }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-xl-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-navy w-100"><i class="bi bi-plus-lg me-1"></i> Add</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="panel">
+    <form class="filter-bar" method="get" action="{{ url_for('admin_users') }}">
+        <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="search" class="form-control" name="q" value="{{ q }}" maxlength="100" placeholder="Search by name or email">
+        </div>
+        <button type="submit" class="btn btn-navy"><i class="bi bi-search me-1"></i> Search</button>
+        <a href="{{ url_for('admin_users') }}" class="btn btn-outline-navy">Reset</a>
+    </form>
+
+    {% if users %}
+    <div class="table-responsive">
+        <table class="table table-clean align-middle">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th class="text-center">Filed</th>
+                    <th class="text-center">Assigned</th>
+                    <th>Joined</th>
+                    <th style="min-width: 230px;">Change role</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                {% set is_me = (u.user_id == current_user.user_id) %}
+                <tr>
+                    <td class="text-muted-2">{{ u.user_id }}</td>
+                    <td class="fw-semibold">{{ u.full_name }}{% if is_me %} <span class="cell-sub">(you)</span>{% endif %}</td>
+                    <td>{{ u.email }}</td>
+                    <td><span class="badge-pill role-{{ u.user_role|lower }}">{{ u.user_role|label }}</span></td>
+                    <td class="text-center">{{ u.complaints_filed }}</td>
+                    <td class="text-center">{{ u.complaints_assigned }}</td>
+                    <td class="text-nowrap">{{ u.created_at|fmt_dt }}</td>
+                    <td>
+                        <form method="post" action="{{ url_for('change_user_role', user_id=u.user_id) }}" class="d-flex gap-2">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="user_role" class="form-select form-select-sm" aria-label="Role for {{ u.full_name }}" {% if is_me %}disabled{% endif %}>
+                                {% for r in ROLES %}
+                                <option value="{{ r }}" {% if r == u.user_role %}selected{% endif %}>{{ r|label }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-navy" {% if is_me %}disabled title="You cannot change your own role"{% endif %}>Save</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="bi bi-people"></i><div class="fw-semibold">No users found</div></div>
+    {% endif %}
+</section>
+{% endblock %}
